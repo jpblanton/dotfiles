@@ -40,35 +40,46 @@ function fs() {
 	fi;
 }
 
-# Create a new project and cd into it, does NOT check if project already exists
-project () {
-        # TODO : redirect io to /dev/null and write custom messages
-        if [ $# -lt 1 ] ; then
-                cd "$PATH_TO_PROJECTS" && echo 'In Projects'
-        fi
+# project <name>: create (or reopen) ~/Projects/<name> as a uv project and open it with dev
+# project (no args): cd to ~/Projects
+project() {
+    if [ $# -lt 1 ]; then
+        cd "$PATH_TO_PROJECTS" && echo "In Projects"
+        return 0
+    fi
 
-        mkdir -p "$PATH_TO_PROJECTS/$1" && cd "$PATH_TO_PROJECTS/$1"
-        echo "In project $1"
-	export PROJ=$1
-	git init
-	python3 -m venv $1-env
-	touch .gitignore
-	source $1-env/bin/activate
-	pip install --upgrade pip
-	if [[ $2 == "dj" ]]; then
-		cp ~/dotfiles/django_reqs.txt ./requirements.txt
-	fi
+    local proj_dir="$PATH_TO_PROJECTS/$1"
+    if [ -d "$proj_dir" ]; then
+        echo "$1 exists, opening it"
+    else
+        mkdir -p "$proj_dir" && cd "$proj_dir" || return 1
+        # git, .gitignore, pyproject.toml, main.py
+        uv init -q --python-preference only-managed || return 1
+        # .venv using uv's managed Python
+        uv venv -q --python-preference only-managed || return 1
+        # initial commit so cw has a HEAD to branch worktrees from
+        git add -A && git commit -qm "Initial commit"
+        echo "Created project $1"
+    fi
+
+    cd "$proj_dir" || return 1
+    export PROJ="$1"
+    [ -f .venv/bin/activate ] && . .venv/bin/activate
+    dev "$proj_dir"
 }
 
-# Activate virtual env 
-function sv() {
-    
-    VALUE=$(source *env/bin/activate 2&>/dev/null)
-    if [[ $? -ne 0 ]]; then
-        source ../*env/bin/activate
-    else
-        source *env/bin/activate
-    fi
+# venv: activate the nearest .venv (this dir or a parent). Replaces sv / activate.
+venv() {
+    local d=$PWD
+    while [ "$d" != / ]; do
+        if [ -f "$d/.venv/bin/activate" ]; then
+            . "$d/.venv/bin/activate"
+            return
+        fi
+        d=$(dirname "$d")
+    done
+    echo "no .venv found"
+    return 1
 }
 
 function dei() {
@@ -77,4 +88,78 @@ function dei() {
 	else
 		docker exec -it "$@" bash
 	fi
+}
+
+# ---- Claude worktrees ------------------------------------------------------
+# cw <branch> [prompt]   create or reuse a worktree, open tmux window cc-<branch> running claude
+# cwl                    fuzzy-pick a worktree and jump to (or reopen) its window
+# cwrm [-f] [branch]     remove worktree and its window; delete the branch if merged
+# Worktrees live next to the repo: ~/Projects/app -> ~/Projects/app.worktrees/<branch>
+# New branches start from the main checkout's HEAD, or $CW_BASE (e.g. CW_BASE=origin/main).
+# An executable .cw-setup in the repo root runs inside each new worktree (uv sync, npm ci, ...).
+
+_cw_root() { git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | sed 's#/\.git$##'; }
+_cw_dir()  { echo "$(dirname "$1")/$(basename "$1").worktrees/$(echo "$2" | tr '/' '-')"; }
+_cw_win()  { echo "cc-$(echo "$1" | tr '/.:' '---')"; }
+
+_cw_open() {  # _cw_open <dir> <window> [prompt]
+  local dir=$1 win=$2; shift 2
+  if [ -z "$TMUX" ]; then cd "$dir" && claude "$@"; return; fi
+  if tmux list-windows -F '#{window_name}' | grep -qx "$win"; then
+    tmux select-window -t "$win"
+  else
+    tmux new-window -n "$win" -c "$dir" claude "$@"
+    tmux split-window -v -l 25% -d -t "$win" -c "$dir"   # small shell below for tests/git
+  fi
+}
+
+cw() {
+  [ -z "$1" ] && { echo "usage: cw <branch> [prompt]"; return 1; }
+  local branch=$1; shift
+  local root; root=$(_cw_root)
+  [ -z "$root" ] && { echo "not in a git repo"; return 1; }
+  local dir;  dir=$(_cw_dir "$root" "$branch")
+  if [ ! -d "$dir" ]; then
+    if git -C "$root" show-ref --verify --quiet "refs/heads/$branch"; then
+      git -C "$root" worktree add "$dir" "$branch" || return
+    else
+      git -C "$root" worktree add -b "$branch" "$dir" "${CW_BASE:-HEAD}" || return
+    fi
+    # gitignored files don't come along with a new worktree, so copy the usual ones
+    for f in .env .env.local .claude/settings.local.json; do
+      [ -f "$root/$f" ] && mkdir -p "$dir/$(dirname "$f")" && cp "$root/$f" "$dir/$f"
+    done
+    [ -x "$root/.cw-setup" ] && (cd "$dir" && "$root/.cw-setup")
+  fi
+  _cw_open "$dir" "$(_cw_win "$branch")" "$@"
+}
+
+cwl() {
+  local root; root=$(_cw_root)
+  [ -z "$root" ] && { echo "not in a git repo"; return 1; }
+  local dir;  dir=$(git -C "$root" worktree list | fzf --prompt='worktree> ' | awk '{print $1}')
+  [ -z "$dir" ] && return
+  _cw_open "$dir" "$(_cw_win "$(git -C "$dir" branch --show-current)")"
+}
+
+cwrm() {
+  local force=; [ "$1" = -f ] && { force=--force; shift; }
+  local root; root=$(_cw_root)
+  [ -z "$root" ] && { echo "not in a git repo"; return 1; }
+  local dir
+  if [ -n "$1" ]; then dir=$(_cw_dir "$root" "$1")
+  else dir=$(git -C "$root" worktree list | grep -v "^$root " | fzf --prompt='remove> ' | awk '{print $1}'); fi
+  [ -z "$dir" ] && return
+  [ -d "$dir" ] || { echo "no worktree at $dir"; return 1; }
+  local branch; branch=$(git -C "$dir" branch --show-current)
+  if [ -z "$force" ] && [ -n "$(git -C "$dir" status --porcelain)" ]; then
+    echo "$dir has uncommitted changes (cwrm -f to discard)"; return 1
+  fi
+  case "$PWD/" in "$dir"/*) cd "$root" ;; esac
+  git -C "$root" worktree remove $force "$dir" || return
+  git -C "$root" branch -d "$branch" 2>/dev/null \
+    && echo "deleted merged branch $branch" \
+    || echo "kept branch $branch (not merged; git branch -D to drop it)"
+  [ -n "$TMUX" ] && tmux kill-window -t "$(_cw_win "$branch")" 2>/dev/null   # last: may be this window
+  return 0
 }

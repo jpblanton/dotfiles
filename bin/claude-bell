@@ -1,0 +1,8 @@
+#!/bin/sh
+# Claude Code hook (Notification / Stop): ring the bell in Claude's tmux pane so
+# its window is flagged in the status bar. No-op outside tmux.
+cat >/dev/null   # discard the hook's JSON on stdin
+[ -n "$TMUX_PANE" ] || exit 0
+tty=$(tmux display-message -p -t "$TMUX_PANE" '#{pane_tty}' 2>/dev/null) || exit 0
+[ -w "$tty" ] && printf '\a' > "$tty"
+exit 0

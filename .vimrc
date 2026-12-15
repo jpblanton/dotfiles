@@ -344,6 +344,23 @@ map <leader>x :e ~/buffer.md<cr>
 " Toggle paste mode on and off
 map <leader>pp :setlocal paste!<cr>
 
+" WSL clipboard: every yank (y, not d/c) is also copied to the Windows clipboard
+" via ~/dotfiles/bin/wsl-copy. Paste from Windows with Ctrl+Shift+V in the terminal.
+if executable('clip.exe') && executable('wsl-copy')
+    augroup WSLYank
+        autocmd!
+        autocmd TextYankPost * if v:event.operator ==# 'y' |
+                    \ call system('wsl-copy', getreg(v:event.regname)) | endif
+    augroup END
+endif
+
+" Claude helpers
+" ,cp  copy `path:line` to the Windows clipboard (paste into Claude as @path:line)
+nnoremap <silent> <leader>cp :call system('wsl-copy', expand('%') . ':' . line('.'))<CR>
+" ,cs  (visual) paste the selection into the pane to the right (Claude) without submitting.
+"      -p = bracketed paste, so multi-line text isn't sent as separate Enters.
+vnoremap <silent> <leader>cs y:call system('tmux load-buffer -b vimsend - && tmux paste-buffer -p -d -b vimsend -t {right}', @")<CR>
+
 
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 " => Helper functions

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Copy stdin to the Windows clipboard from WSL.
+# clip.exe mangles raw UTF-8, so convert to UTF-16LE first.
+# Falls back to tmux's own buffer outside WSL.
+if command -v clip.exe >/dev/null 2>&1; then
+    iconv -f UTF-8 -t UTF-16LE | clip.exe
+elif [ -n "$TMUX" ]; then
+    tmux load-buffer -
+else
+    cat >/dev/null
+fi

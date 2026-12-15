@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# dev [dir]: create or attach to the standard tmux session for a project
+#   window "code":  vim (60%) | claude (40%)     window "shell": plain shell
+# Session name = folder name ('.' and ':' -> '_'). Existing sessions are never rebuilt.
+# Panes are shells with commands typed in, so quitting vim/claude leaves a prompt.
+# Used by: project(), tmux-sessionizer (prefix f), or run directly.
+
+dir=$(cd "${1:-$PWD}" && pwd) || exit 1
+name=$(basename "$dir" | tr '.:' '__')
+
+if ! tmux has-session -t="$name" 2>/dev/null; then
+    vimp=$(tmux new-session -dP -F '#{pane_id}' -s "$name" -n code -c "$dir")
+    claudep=$(tmux split-window -hP -F '#{pane_id}' -l 40% -t "$vimp" -c "$dir")
+    shellp=$(tmux new-window -dP -F '#{pane_id}' -t "$name:" -n shell -c "$dir")
+    if [ -f "$dir/.venv/bin/activate" ]; then
+        for p in "$vimp" "$claudep" "$shellp"; do
+            tmux send-keys -t "$p" 'source .venv/bin/activate && clear' Enter
+        done
+    fi
+    tmux send-keys -t "$vimp" 'vim .' Enter
+    tmux send-keys -t "$claudep" 'claude' Enter
+    tmux select-pane -t "$vimp"
+fi
+
+if [ -n "$TMUX" ]; then
+    tmux switch-client -t "$name"
+else
+    tmux attach-session -t "$name"
+fi

@@ -12,7 +12,6 @@ alias tls="t ls"
 alias tn="t new -s"
 alias tk="t kill-session -t"
 alias pip="pip3"
-alias activate="source *env/bin/activate"
 alias ll="ls -lh"
 alias la="ls -a"
 alias lla="ls -hla"
@@ -29,3 +28,4 @@ alias pys="pyenv activate sandbox-env; python"
 alias mounth="sudo mount -t drvfs H: /mnt/h"
 
 alias proxmox="ssh proxmox01.home -t tmux attach-session"
+alias ask='claude --tools ""'
