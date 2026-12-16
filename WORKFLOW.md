@@ -141,7 +141,7 @@ Because `Ctrl-H/J/K/L` move between panes, in a shell or Claude pane use `prefix
 | `prefix ,` | Rename window |
 | `prefix $` | Rename session |
 | `prefix x` | Kill the current pane |
-| `prefix Ctrl-S` / `prefix Ctrl-R` | Save / restore the layout (tmux-resurrect). Continuum also auto-saves. |
+| `prefix Ctrl-S` / `prefix Ctrl-R` | Save now / restore the last save (tmux-resurrect). Continuum auto-saves every 5 minutes and restores automatically when tmux first starts after a reboot. vim comes back; Claude panes come back as `claude --continue`. |
 
 ### Copying text (copy mode, vi keys)
 1. `prefix [` (or scroll up with the mouse) to enter copy mode.
@@ -241,7 +241,8 @@ or `git diff` in the `shell` window (`prefix 1`).
 
 | Problem | Fix |
 |---|---|
-| Plugins (resurrect, etc.) not doing anything | `prefix I` once to install them |
+| Plugins (resurrect, etc.) not doing anything | `prefix I` once to install them; `ls ~/.tmux/plugins` should list tmux-resurrect and tmux-continuum |
+| Sessions didn't come back after a reboot | Check saves exist: `ls ~/.local/share/tmux/resurrect`. Anything opened less than 5 minutes before shutdown may be missing; `prefix Ctrl-S` before shutting down to be safe |
 | Changed `.tmux.conf` | `prefix r` |
 | Changed `.zshrc` / `.functions` / `.aliases` | Open a new shell (or `source ~/.zshrc`) |
 | Shift+Enter doesn't add a newline in Claude | Expected inside tmux. Use `\` then Enter |
