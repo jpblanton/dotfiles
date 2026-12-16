@@ -94,6 +94,7 @@ function dei() {
 # cw <branch> [prompt]   create or reuse a worktree, open tmux window cc-<branch> running claude
 # cwl                    fuzzy-pick a worktree and jump to (or reopen) its window
 # cwrm [-f] [branch]     remove worktree and its window; delete the branch if merged
+#                        (in git, or its PR is merged on GitHub, e.g. squash-merged)
 # Worktrees live next to the repo: ~/Projects/app -> ~/Projects/app.worktrees/<branch>
 # New branches start from the main checkout's HEAD, or $CW_BASE (e.g. CW_BASE=origin/main).
 # An executable .cw-setup in the repo root runs inside each new worktree (uv sync, npm ci, ...).
@@ -157,9 +158,15 @@ cwrm() {
   fi
   case "$PWD/" in "$dir"/*) cd "$root" ;; esac
   git -C "$root" worktree remove $force "$dir" || return
-  git -C "$root" branch -d "$branch" 2>/dev/null \
-    && echo "deleted merged branch $branch" \
-    || echo "kept branch $branch (not merged; git branch -D to drop it)"
+  if git -C "$root" branch -d "$branch" 2>/dev/null; then
+    echo "deleted merged branch $branch"
+  elif command -v gh >/dev/null && \
+       [ "$(cd "$root" && gh pr view "$branch" --json state -q .state 2>/dev/null)" = MERGED ]; then
+    # squash/rebase merges don't look merged to git, but GitHub says the PR is
+    git -C "$root" branch -D "$branch" && echo "deleted branch $branch (its PR is merged on GitHub)"
+  else
+    echo "kept branch $branch (not merged; git branch -D to drop it)"
+  fi
   [ -n "$TMUX" ] && tmux kill-window -t "$(_cw_win "$branch")" 2>/dev/null   # last: may be this window
   return 0
 }

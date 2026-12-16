@@ -79,7 +79,7 @@ Chat Claude has **web search and page fetch only**: it can't run commands, touch
 | `cw <branch> "prompt"` | Same, but Claude starts with that prompt already filled in. |
 | `CW_BASE=origin/main cw <branch>` | Branch from something other than the main checkout's current branch. |
 | `cwl` | fzf-pick a worktree and jump to (or reopen) its window. |
-| `cwrm <branch>` / `cwrm` | Removes the worktree and closes its window. Refuses if there are uncommitted changes (`cwrm -f` to discard). Deletes the branch only if it's merged. |
+| `cwrm <branch>` / `cwrm` | Removes the worktree and closes its window. Refuses if there are uncommitted changes (`cwrm -f` to discard). Deletes the branch only if it's merged: in git, or its PR is merged on GitHub (covers squash merges). |
 
 Notes:
 - Slashes become dashes in folder and window names: `feat/login` gives `cc-feat-login`.
