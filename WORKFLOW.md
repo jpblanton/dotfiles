@@ -33,6 +33,7 @@ tmux session  = one project          (prefix f to switch / create)
 | Commit / stage / push quickly | `prefix g` (lazygit popup) |
 | Run a one-off command without touching the layout | ``prefix ` `` (floating shell) |
 | Ask a general question / about a website or idea | `prefix C` (floating chat) or `chat` |
+| One-off chores with full tools (scrape a site, tweak dotfiles, set up a tool) | `prefix f` → `sandbox`. Claude there can also edit `~/dotfiles` and asks before touching anything outside the sandbox |
 | Pick up yesterday's Claude conversation | Automatic when `dev` opens a folder; in an already-running Claude, `/resume` |
 | Fire off a task without watching it | `claude --bg "what to do"`, check on it with `prefix a` |
 | Leave everything running | `prefix d` (detach); come back with `prefix f` / `ta <name>` |
