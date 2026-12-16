@@ -107,7 +107,7 @@ zoxide learns as you `cd`, so `z` gets better over the first few days. It also f
 ### Your custom keys
 | Keys | Action |
 |---|---|
-| `prefix f` | Session / project picker (popup). Picks an existing session or a folder; a new folder gets the `dev` layout. |
+| `prefix f` | Session / project picker (popup). Lists open sessions, then folders that don't have a session yet (zoxide history + `~/Projects`); a folder gets the `dev` layout. `~/chat` is never listed: it belongs to `prefix C`. |
 | `prefix g` | lazygit in the current folder (popup) |
 | `prefix a` | Claude agent view: background agents dashboard (popup) |
 | `prefix C` | Floating general chat (persistent). `prefix d` or `prefix C` again hides it; the chat keeps running |
@@ -116,7 +116,7 @@ zoxide learns as you `cd`, so `z` gets better over the first few days. It also f
 | `prefix -` | Split top / bottom |
 | `prefix X` | Kill this session (asks y/n) |
 | `prefix r` | Reload `~/.tmux.conf` |
-| `prefix P` | Paste tmux's buffer |
+| `prefix P` | Paste tmux's buffer (as a real paste, so indentation survives in vim and Claude) |
 | `prefix Ctrl-F` | Send a literal Ctrl-F to the app (e.g. vim page-down) |
 | `prefix Ctrl-L` | Send a literal Ctrl-L (clear screen) |
 | `prefix I` | Install TPM plugins (once, and after adding a plugin) |
@@ -148,8 +148,11 @@ Because `Ctrl-H/J/K/L` move between panes, in a shell or Claude pane use `prefix
 ### Copying text (copy mode, vi keys)
 1. `prefix [` (or scroll up with the mouse) to enter copy mode.
 2. Move with vim keys, `/` to search.
-3. `v` to start selecting (`r` toggles rectangle selection).
-4. `y` or `Enter` to copy. **This goes to the Windows clipboard too.**
+3. `v` to start selecting (`V` whole lines, `r` toggles rectangle). Extend with motions and counts: `5j`, `w`, `$`, `f(`, `}`, `/text`; `o` jumps to the other end. No text objects (`iw`, `ip`) and no `yy`: select first, then `y`.
+4. `y` or `Enter` to copy and leave copy mode (you land back at the pane's prompt). **This goes to the Windows clipboard too.**
+5. Paste it: in vim normal mode `,tp` (like `p`); in vim insert mode or Claude's prompt `prefix P` or `Ctrl+Shift+V`. Vim's `"+p` doesn't work here (no clipboard access under WSL).
+
+Claude's output in its pane is plain scrollback, so this is how you grab code or text from what Claude said. `prefix z` (zoom) first gives full-width lines and cleaner selections.
 
 Mouse-drag selections also copy to the Windows clipboard. Paste anywhere in Windows normally, or in the terminal with `Ctrl+Shift+V`. To use the terminal's own selection instead of tmux's, hold `Shift` while dragging (works in most terminals).
 
@@ -164,6 +167,7 @@ Leader is `,`.
 | `y` (any yank) | Also copies to the **Windows clipboard** (deletes and changes don't) |
 | `,cp` | Copy `path:line` of the cursor, to paste into Claude as `@path:line` |
 | `,cs` (visual) | Paste the selection into the pane on the right (Claude) without submitting it |
+| `,tp` | Put the last tmux copy-mode yank below the cursor (like `p`) |
 | `Ctrl-H/J/K/L` | Move between vim splits and tmux panes |
 | `,w` | Save |
 | `,h` / `,l` | Previous / next buffer |
@@ -173,6 +177,36 @@ Leader is `,`.
 | `,ss` | Toggle spell check |
 
 vim checks for files changed on disk about once a second (in normal mode), so Claude's edits show up without `:e`. If you have unsaved edits in a file Claude also changed, vim keeps your version and warns you when you `:w`.
+
+### File tree (NERDTree)
+
+| Keys | Action |
+|---|---|
+| `Ctrl-N` | Show / hide the tree |
+| `,n` | Jump to the tree (opens it if needed) |
+| `,f` | Find the current file in the tree |
+| `Ctrl-H` / `Ctrl-L` | Move to the tree / back to your file |
+| `:NERDTreeToggleVCS` | Show / hide the tree, rooted at the top of the git repo |
+
+Inside the tree:
+
+| Keys | Action |
+|---|---|
+| `o` or `Enter` | Open file, or expand / collapse folder |
+| `go` | Open file but stay in the tree |
+| `s` / `i` | Open in a side-by-side / top-bottom split |
+| `t` | Open in a new tab |
+| `O` / `X` | Expand / collapse everything under a folder |
+| `x` | Close the parent folder |
+| `p` / `P` | Jump to parent / root |
+| `C` / `u` | Make this folder the root / move the root up one |
+| `m` | Menu: create, move, copy, delete |
+| `R` | Refresh (e.g. after Claude adds or removes files) |
+| `I` | Show / hide dotfiles (shown by default here) |
+| `A` | Zoom the tree window |
+| `q` / `?` | Close / help |
+
+Inside the tree, `Ctrl-J/K` jump between sibling items instead of switching panes.
 
 ---
 
@@ -260,7 +294,7 @@ or `git diff` in the `shell` window (`prefix 1`).
 | File | What's in it |
 |---|---|
 | `~/dotfiles/.tmux.conf` | prefix, popups (incl. `prefix a` agent view), clipboard, bell style, plugins |
-| `~/dotfiles/.vimrc` | Windows-clipboard yank, `,cp` / `,cs` |
+| `~/dotfiles/.vimrc` | Windows-clipboard yank, `,cp` / `,cs` / `,tp`, NERDTree keys |
 | `~/dotfiles/.zshrc` | fzf keybindings (after zsh-vi-mode), zoxide |
 | `~/dotfiles/.functions` | `project`, `venv`, `cw` / `cwl` / `cwrm` |
 | `~/dotfiles/bin/dev` | the session layout |

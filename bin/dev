@@ -7,6 +7,10 @@
 # Used by: project(), tmux-sessionizer (prefix f), or run directly.
 
 dir=$(cd "${1:-$PWD}" && pwd) || exit 1
+if [ "$dir" = "$HOME/chat" ]; then
+    echo "dev: ~/chat is reserved for the chat popup (prefix C) and the chat command" >&2
+    exit 1
+fi
 name=$(basename "$dir" | tr '.:' '__')
 
 if ! tmux has-session -t="$name" 2>/dev/null; then

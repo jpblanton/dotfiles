@@ -1,17 +1,31 @@
 #!/usr/bin/env bash
 # Pick an existing tmux session or a directory (from zoxide + ~/Projects)
 # with fzf, then switch to / create a session for it.
+# Folders that already have a session are listed only as that session, and
+# ~/chat is left out (it belongs to the prefix C chat popup).
 # Usage: tmux-sessionizer [dir]     (bound to prefix f in .tmux.conf)
+
+chat_dir="$HOME/chat"
 
 if [[ $# -eq 1 ]]; then
     selected=$1
 else
+    sessions=$(tmux list-sessions -F '#{session_name}' 2>/dev/null)
     selected=$(
         {
-            tmux list-sessions -F '[session] #{session_name}' 2>/dev/null
-            command -v zoxide >/dev/null && zoxide query -l
-            find "${PATH_TO_PROJECTS:-$HOME/Projects}" -mindepth 1 -maxdepth 1 -type d 2>/dev/null
-        } | awk '!seen[$0]++' | fzf --prompt='session/dir> ' --reverse
+            while IFS= read -r s; do
+                [[ -n $s ]] && printf '[session] %s\n' "$s"
+            done <<< "$sessions"
+            {
+                command -v zoxide >/dev/null && zoxide query -l
+                find "${PATH_TO_PROJECTS:-$HOME/Projects}" -mindepth 1 -maxdepth 1 -type d 2>/dev/null
+            } | awk '!seen[$0]++' | while IFS= read -r d; do
+                [[ $d == "$chat_dir" ]] && continue
+                name=$(basename "$d" | tr '.:' '__')       # same naming as dev
+                grep -qxF -- "$name" <<< "$sessions" && continue
+                printf '%s\n' "$d"
+            done
+        } | fzf --prompt='session/dir> ' --reverse
     )
 fi
 [[ -z $selected ]] && exit 0

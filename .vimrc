@@ -37,6 +37,7 @@ set rtp+=~/.vim/bundle/Vundle.vim
 call vundle#begin()
 
 Plugin 'christoomey/vim-tmux-navigator'
+Plugin 'preservim/nerdtree'
 " All of your Plugins must be added before the following line
 call vundle#end()            " required
 filetype plugin indent on    " required
@@ -66,6 +67,12 @@ endif
 " With a map leader it's possible to do extra key combinations
 " like <leader>w saves the current file
 let mapleader = ","
+
+" NERDTree
+nnoremap <C-n> :NERDTreeToggle<CR>
+nnoremap <leader>n :NERDTreeFocus<CR>
+nnoremap <leader>f :NERDTreeFind<CR>
+let NERDTreeShowHidden = 1
 
 " Fast saving
 nmap <leader>w :w!<cr>
@@ -366,6 +373,8 @@ nnoremap <silent> <leader>cp :call system('wsl-copy', expand('%') . ':' . line('
 " ,cs  (visual) paste the selection into the pane to the right (Claude) without submitting.
 "      -p = bracketed paste, so multi-line text isn't sent as separate Enters.
 vnoremap <silent> <leader>cs y:call system('tmux load-buffer -b vimsend - && tmux paste-buffer -p -d -b vimsend -t {right}', @")<CR>
+" ,tp  put the last tmux copy-mode yank (prefix [ ... y) below the cursor, like p
+nnoremap <silent> <leader>tp :let @" = system('tmux save-buffer -')<CR>p
 
 
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
