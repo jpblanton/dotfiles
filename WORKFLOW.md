@@ -243,6 +243,18 @@ Inside the tree, `Ctrl-J/K` jump between sibling items instead of switching pane
 | `?` | Help: every key for the current panel |
 | `q` | Quit (closes the popup) |
 
+**Merging a PR without the browser** (e.g. one an agent opened): go to the branches panel (`3`), select the PR's branch, press `X`:
+
+| Key | Action |
+|---|---|
+| `m` | Merge the PR on GitHub: pick squash / merge commit / rebase, confirm; deletes the branch |
+| `a` | Approve the PR |
+| `v` | View the PR (description, status) |
+| `d` | The PR's diff |
+| `c` | The PR's CI checks |
+
+These run the `gh` CLI, so GitHub's rules (required reviews, checks) still apply. `gh` is logged in as `jamesbrts`; for `jpblanton` repos add that account with `gh auth login` and switch with `gh auth switch`. The branch must exist locally: if the agent only pushed it, fetch (`f`), then check it out from the Remotes tab (`]` in the branches panel, open the remote, `space` on the branch). Outside lazygit: `gh pr list`, `gh pr diff <n>`, `gh pr merge <n> --squash --delete-branch`.
+
 ---
 
 ## Example flows
@@ -303,6 +315,7 @@ or `git diff` in the `shell` window (`prefix 1`).
 | `~/dotfiles/bin/wsl-copy` | stdin to Windows clipboard (UTF-8 safe) |
 | `~/dotfiles/bin/claude-bell` | Claude hook that rings the tmux bell |
 | `~/dotfiles/bin/chat` | general chat launcher (web tools only) |
+| `~/dotfiles/lazygit/config.yml` | lazygit PR menu (`X`); symlinked to `~/.config/lazygit/config.yml` |
 | `~/chat/CLAUDE.md` | chat tone and rules (not in dotfiles) |
 | `~/.claude/settings.json` | the Notification hook (not in dotfiles) |
 

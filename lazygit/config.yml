@@ -1,0 +1,50 @@
+# lazygit config (symlinked to ~/.config/lazygit/config.yml)
+customCommands:
+  # Branches panel: X opens a GitHub PR menu for the selected branch, via the gh CLI.
+  # Merging goes through GitHub, so required reviews / checks still apply.
+  - key: "X"
+    description: "GitHub PR actions (gh)"
+    commandMenu:
+      - key: "m"
+        context: "localBranches"
+        description: "Merge PR (choose method, deletes branch)"
+        prompts:
+          - type: "menu"
+            title: "Merge method for {{.SelectedLocalBranch.Name}}"
+            key: "Method"
+            options:
+              - name: "squash"
+                value: "--squash"
+              - name: "merge commit"
+                value: "--merge"
+              - name: "rebase"
+                value: "--rebase"
+          - type: "confirm"
+            title: "Merge PR"
+            body: "Merge the PR for {{.SelectedLocalBranch.Name}} ({{.Form.Method}}) and delete the branch?"
+        command: "gh pr merge {{.SelectedLocalBranch.Name | quote}} {{.Form.Method}} --delete-branch"
+        output: terminal
+      - key: "a"
+        context: "localBranches"
+        description: "Approve PR"
+        prompts:
+          - type: "confirm"
+            title: "Approve PR"
+            body: "Approve the PR for {{.SelectedLocalBranch.Name}}?"
+        command: "gh pr review {{.SelectedLocalBranch.Name | quote}} --approve"
+        output: terminal
+      - key: "v"
+        context: "localBranches"
+        description: "View PR (description and status)"
+        command: "gh pr view {{.SelectedLocalBranch.Name | quote}}"
+        output: terminal
+      - key: "d"
+        context: "localBranches"
+        description: "PR diff"
+        command: "gh pr diff {{.SelectedLocalBranch.Name | quote}}"
+        output: terminal
+      - key: "c"
+        context: "localBranches"
+        description: "PR checks (CI)"
+        command: "gh pr checks {{.SelectedLocalBranch.Name | quote}}"
+        output: terminal
