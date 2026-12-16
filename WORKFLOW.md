@@ -14,9 +14,9 @@ tmux session  = one project          (prefix f to switch / create)
 ```
 
 - **One session per project.** Sessions keep running when you detach or close the terminal.
-- **vim on the left, Claude on the right.** Claude edits files and vim reloads them automatically when you move back to it.
+- **vim on the left, Claude on the right.** Claude edits files and vim picks up the changes within about a second, without you doing anything.
 - **Parallel work gets a worktree.** Never run two Claudes in the same checkout. Use `cw <branch>`.
-- **A yellow window means a Claude is waiting** (it finished, or it needs permission). Go look.
+- **A yellow window means a Claude needs you** (e.g. a permission prompt). Go look.
 
 ---
 
@@ -32,7 +32,9 @@ tmux session  = one project          (prefix f to switch / create)
 | Clean up after a branch is merged | `cwrm <branch>` (or `cwrm` to pick) |
 | Commit / stage / push quickly | `prefix g` (lazygit popup) |
 | Run a one-off command without touching the layout | ``prefix ` `` (floating shell) |
+| Ask a general question / about a website or idea | `prefix C` (floating chat) or `chat` |
 | Pick up yesterday's Claude conversation | `claude --continue` in that pane |
+| Fire off a task without watching it | `claude --bg "what to do"`, check on it with `prefix a` |
 | Leave everything running | `prefix d` (detach); come back with `prefix f` / `ta <name>` |
 
 ---
@@ -56,6 +58,16 @@ window 0 "code":   [ vim .  (60%) | claude (40%) ]   cursor starts in vim
 window 1 "shell":  [ plain shell                 ]
 ```
 If `.venv` exists, every pane activates it first. Panes are ordinary shells, so quitting vim or Claude drops you back to a prompt instead of closing the pane.
+
+### General chat (not a code project)
+| Command | What it does |
+|---|---|
+| `chat` | New conversation in `~/chat` (its own history and `CLAUDE.md`) |
+| `chat --continue` | Pick up the last chat |
+| `chat "question"` | Start with a question |
+| `prefix C` | The same chat as a floating popup over whatever you're doing; it keeps running when hidden |
+
+Chat Claude has **web search and page fetch only**: it can't run commands, touch files, or use MCP servers or claude.ai connectors (no Gmail, Slack, Drive, Jira from chat). Edit `~/chat/CLAUDE.md` to change its tone. If Claude exits, the next `prefix C` starts a fresh chat; use `/resume` or `chat --continue` to get an old one back. The `chat` session also shows in `prefix f`.
 
 ### Claude worktrees
 | Command | What it does |
@@ -95,6 +107,8 @@ zoxide learns as you `cd`, so `z` gets better over the first few days. It also f
 |---|---|
 | `prefix f` | Session / project picker (popup). Picks an existing session or a folder; a new folder gets the `dev` layout. |
 | `prefix g` | lazygit in the current folder (popup) |
+| `prefix a` | Claude agent view: background agents dashboard (popup) |
+| `prefix C` | Floating general chat (persistent). `prefix d` or `prefix C` again hides it; the chat keeps running |
 | ``prefix ` `` | Floating throwaway shell in the current folder |
 | `prefix \|` | Split side by side |
 | `prefix -` | Split top / bottom |
@@ -156,7 +170,7 @@ Leader is `,`.
 | `,<Enter>` | Clear search highlight |
 | `,ss` | Toggle spell check |
 
-vim reloads files changed on disk when you move back into it, so Claude's edits show up without `:e`.
+vim checks for files changed on disk about once a second (in normal mode), so Claude's edits show up without `:e`. If you have unsaved edits in a file Claude also changed, vim keeps your version and warns you when you `:w`.
 
 ---
 
@@ -166,15 +180,17 @@ vim reloads files changed on disk when you move back into it, so Claude's edits 
 |---|---|
 | Reference a file | `@path/to/file` (or `,cp` in vim, then paste) |
 | Write a long prompt in vim | `Ctrl-G` opens the current prompt in vim; save and quit to return |
-| Newline in the prompt | `\` then Enter (always works); `Shift+Enter` should also work inside tmux |
+| Newline in the prompt | `\` then Enter. (Shift+Enter doesn't work through tmux here: tmux turns it into a plain Enter.) |
 | Run a shell command from the prompt | Start the line with `!` |
 | Stop Claude mid-task | `Esc` |
 | Cycle permission modes | `Shift+Tab` |
 | Resume the last conversation here | `claude --continue` |
 | Pick an older conversation | `claude --resume` |
+| Start a background agent | `claude --bg "prompt"` (prints an id) |
+| Manage background agents | `prefix a` / `claude agents`; `claude attach <id>`, `claude logs <id>`, `claude stop <id>`, `claude rm <id>` |
 | See or edit hooks (the yellow-window bell) | `/hooks` |
 
-**The yellow window:** the `Notification` and `Stop` hooks in `~/.claude/settings.json` run `claude-bell`, which rings the bell in Claude's pane. tmux turns that window yellow in the status bar until you visit it.
+**The yellow window:** the `Notification` hook in `~/.claude/settings.json` runs `claude-bell`, which rings the bell in Claude's pane when Claude needs your input. tmux turns that window yellow in the status bar until you visit it. It does not fire just because Claude finished a turn (that was removed so `/loop` and busy agents don't flag constantly), and it can't fire for background agents, which have no tmux pane: check those with `prefix a`.
 
 ---
 
@@ -209,7 +225,7 @@ claude --continue         # in the right pane, if you want yesterday's thread
 ```sh
 cw feat/search "add full-text search to the /items endpoint"
 cw fix/flaky "find out why test_sync is flaky"
-# keep working in vim; when a cc-* window turns yellow, prefix <n> or cwl to go there
+# keep working in vim; when a cc-* window turns yellow (it needs you), prefix <n> or cwl to go there
 cwrm feat/search          # after it's merged
 ```
 
@@ -228,8 +244,8 @@ or `git diff` in the `shell` window (`prefix 1`).
 | Plugins (resurrect, etc.) not doing anything | `prefix I` once to install them |
 | Changed `.tmux.conf` | `prefix r` |
 | Changed `.zshrc` / `.functions` / `.aliases` | Open a new shell (or `source ~/.zshrc`) |
-| Shift+Enter doesn't add a newline in Claude | Use `\` then Enter, or set `extended-keys always` in `.tmux.conf` |
-| Window doesn't turn yellow when Claude finishes | Open `/hooks` in Claude once, or restart that Claude session |
+| Shift+Enter doesn't add a newline in Claude | Expected inside tmux. Use `\` then Enter |
+| Window doesn't turn yellow when Claude needs input | Open `/hooks` in Claude once, or restart that Claude session. Background agents never ring; use `prefix a` |
 | `cw` says `invalid reference: HEAD` | The repo has no commits yet. Commit something first. |
 | Esc feels laggy | Check `tmux show -s escape-time` (should be 10 or 0) |
 | Copy isn't reaching Windows | Test `echo hi \| wsl-copy`, then paste in Windows |
@@ -240,7 +256,7 @@ or `git diff` in the `shell` window (`prefix 1`).
 
 | File | What's in it |
 |---|---|
-| `~/dotfiles/.tmux.conf` | prefix, popups, clipboard, bell style, plugins |
+| `~/dotfiles/.tmux.conf` | prefix, popups (incl. `prefix a` agent view), clipboard, bell style, plugins |
 | `~/dotfiles/.vimrc` | Windows-clipboard yank, `,cp` / `,cs` |
 | `~/dotfiles/.zshrc` | fzf keybindings (after zsh-vi-mode), zoxide |
 | `~/dotfiles/.functions` | `project`, `venv`, `cw` / `cwl` / `cwrm` |
@@ -248,6 +264,8 @@ or `git diff` in the `shell` window (`prefix 1`).
 | `~/dotfiles/bin/tmux-sessionizer` | `prefix f` picker |
 | `~/dotfiles/bin/wsl-copy` | stdin to Windows clipboard (UTF-8 safe) |
 | `~/dotfiles/bin/claude-bell` | Claude hook that rings the tmux bell |
-| `~/.claude/settings.json` | the Notification / Stop hooks (not in dotfiles) |
+| `~/dotfiles/bin/chat` | general chat launcher (web tools only) |
+| `~/chat/CLAUDE.md` | chat tone and rules (not in dotfiles) |
+| `~/.claude/settings.json` | the Notification hook (not in dotfiles) |
 
 The scripts in `~/dotfiles/bin` are symlinked into `~/.local/bin`. On a new machine, re-create those links, install fzf, zoxide and lazygit, and clone TPM to `~/.tmux/plugins/tpm`.

@@ -1,0 +1,12 @@
+#!/bin/sh
+# chat [args]: Claude for general questions / websites / ideas, not a code project.
+# Runs in ~/chat (trusted once, separate history, its own CLAUDE.md) with web tools only:
+# it can search and read pages but can't run commands, touch files, or use MCP servers /
+# claude.ai connectors (so no Gmail, Slack, Drive, Jira... from chat).
+#   chat                 new conversation
+#   chat --continue      pick up the last chat
+#   chat "question"      start with a question
+# Also: prefix C in tmux opens a persistent floating chat (see .tmux.conf).
+mkdir -p "$HOME/chat" && cd "$HOME/chat" || exit 1
+exec claude --tools "WebSearch,WebFetch" --strict-mcp-config \
+    --settings '{"disableClaudeAiConnectors":true}' "$@"

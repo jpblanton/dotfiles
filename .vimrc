@@ -56,6 +56,12 @@ filetype indent on
 " Set to auto read when a file is changed from the outside
 set autoread
 au FocusGained,BufEnter * silent! checktime
+" Inside tmux, vim doesn't get FocusGained, so also poll once a second (normal mode
+" only) to pick up files changed on disk, e.g. by Claude. Unsaved edits are never
+" overwritten; vim warns on :w if the file changed underneath you.
+if has('timers') && !exists('g:checktime_timer')
+    let g:checktime_timer = timer_start(1000, {-> mode() ==# 'n' && getcmdwintype() ==# '' ? execute('silent! checktime') : ''}, {'repeat': -1})
+endif
 
 " With a map leader it's possible to do extra key combinations
 " like <leader>w saves the current file

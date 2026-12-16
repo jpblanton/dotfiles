@@ -28,4 +28,3 @@ alias pys="pyenv activate sandbox-env; python"
 alias mounth="sudo mount -t drvfs H: /mnt/h"
 
 alias proxmox="ssh proxmox01.home -t tmux attach-session"
-alias ask='claude --tools ""'
