@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# gh-pr-merge <branch> [--squash|--merge|--rebase]
+# Merge the PR for <branch> on GitHub, then clean up locally. Run from inside the repo.
+# Unlike `gh pr merge --delete-branch`, this copes with the branch being checked out
+# in a git worktree (e.g. one an agent or `cw` created):
+#   1. merge on GitHub (default: squash); stop here if that fails
+#   2. delete the branch on GitHub
+#   3. remove the branch's worktree, if it has no uncommitted changes
+#      (and close its cc-<branch> tmux window, as cwrm does)
+#   4. delete the local branch (forced: the PR is merged, but squash/rebase
+#      merges don't look "merged" to git)
+#   5. fast-forward the base branch if it's checked out here and clean
+# Used by the lazygit PR menu (X in the branches panel).
+
+branch=$1
+method=${2:---squash}
+[ -z "$branch" ] && { echo "usage: gh-pr-merge <branch> [--squash|--merge|--rebase]"; exit 1; }
+
+base=$(gh pr view "$branch" --json baseRefName -q .baseRefName) || exit 1
+
+echo "==> Merging PR for $branch into $base ($method)"
+gh pr merge "$branch" "$method" || { echo "Merge failed; nothing cleaned up."; exit 1; }
+
+echo "==> Deleting $branch on GitHub"
+git push origin --delete "$branch" 2>/dev/null \
+    || echo "    (already gone on GitHub, e.g. auto-deleted by the repo settings)"
+
+# worktree that has this branch checked out, if any
+wt=$(git worktree list --porcelain | awk -v b="branch refs/heads/$branch" '
+    /^worktree / { p = substr($0, 10) }
+    $0 == b      { print p }')
+if [ -n "$wt" ]; then
+    case "$PWD/" in
+        "$wt"/*) echo "==> Kept worktree $wt: you're running this from inside it"; wt_kept=1 ;;
+        *)
+            if [ -n "$(git -C "$wt" status --porcelain)" ]; then
+                echo "==> Kept worktree $wt: it has uncommitted changes"; wt_kept=1
+            else
+                echo "==> Removing worktree $wt"
+                git worktree remove "$wt" || wt_kept=1
+                if [ -z "$wt_kept" ] && [ -n "$TMUX" ]; then
+                    win="cc-$(echo "$branch" | tr '/.:' '---')"
+                    tmux kill-window -t "$win" 2>/dev/null && echo "==> Closed tmux window $win"
+                fi
+            fi ;;
+    esac
+fi
+
+if [ -z "$wt_kept" ] && git show-ref --verify --quiet "refs/heads/$branch"; then
+    echo "==> Deleting local branch $branch"
+    git branch -D "$branch"
+fi
+
+if [ "$(git branch --show-current)" = "$base" ]; then
+    if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
+        echo "==> Updating $base"
+        git pull --ff-only
+    else
+        echo "==> $base has local changes; run git pull yourself"
+    fi
+else
+    echo "==> Not on $base here; update it with: git fetch && git switch $base && git pull"
+fi
+echo "Done."

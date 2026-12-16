@@ -1,13 +1,23 @@
 # lazygit config (symlinked to ~/.config/lazygit/config.yml)
 customCommands:
   # Branches panel: X opens a GitHub PR menu for the selected branch, via the gh CLI.
-  # Merging goes through GitHub, so required reviews / checks still apply.
+  # Merging goes through GitHub, so required reviews / checks still apply. Merges run
+  # ~/dotfiles/bin/gh-pr-merge, which also cleans up worktrees (gh --delete-branch can't).
   - key: "X"
     description: "GitHub PR actions (gh)"
     commandMenu:
       - key: "m"
         context: "localBranches"
-        description: "Merge PR (choose method, deletes branch)"
+        description: "Squash-merge PR (then clean up branch, worktree, base)"
+        prompts:
+          - type: "confirm"
+            title: "Squash-merge PR"
+            body: "Squash-merge the PR for {{.SelectedLocalBranch.Name}}, delete the branch (GitHub + local), remove its worktree if clean, and update the base branch?"
+        command: "gh-pr-merge {{.SelectedLocalBranch.Name | quote}} --squash"
+        output: terminal
+      - key: "M"
+        context: "localBranches"
+        description: "Merge PR, choose method (then clean up)"
         prompts:
           - type: "menu"
             title: "Merge method for {{.SelectedLocalBranch.Name}}"
@@ -21,8 +31,8 @@ customCommands:
                 value: "--rebase"
           - type: "confirm"
             title: "Merge PR"
-            body: "Merge the PR for {{.SelectedLocalBranch.Name}} ({{.Form.Method}}) and delete the branch?"
-        command: "gh pr merge {{.SelectedLocalBranch.Name | quote}} {{.Form.Method}} --delete-branch"
+            body: "Merge the PR for {{.SelectedLocalBranch.Name}} ({{.Form.Method}}), delete the branch, remove its worktree if clean, and update the base branch?"
+        command: "gh-pr-merge {{.SelectedLocalBranch.Name | quote}} {{.Form.Method}}"
         output: terminal
       - key: "a"
         context: "localBranches"

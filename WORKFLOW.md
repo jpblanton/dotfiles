@@ -247,7 +247,8 @@ Inside the tree, `Ctrl-J/K` jump between sibling items instead of switching pane
 
 | Key | Action |
 |---|---|
-| `m` | Merge the PR on GitHub: pick squash / merge commit / rebase, confirm; deletes the branch |
+| `m` | Squash-merge the PR on GitHub (asks to confirm), then clean up: delete the branch on GitHub and locally, remove its worktree if it has no uncommitted changes, fast-forward the base branch |
+| `M` | Same, but pick squash / merge commit / rebase first |
 | `a` | Approve the PR |
 | `v` | View the PR (description, status) |
 | `d` | The PR's diff |
@@ -316,6 +317,7 @@ or `git diff` in the `shell` window (`prefix 1`).
 | `~/dotfiles/bin/claude-bell` | Claude hook that rings the tmux bell |
 | `~/dotfiles/bin/chat` | general chat launcher (web tools only) |
 | `~/dotfiles/lazygit/config.yml` | lazygit PR menu (`X`); symlinked to `~/.config/lazygit/config.yml` |
+| `~/dotfiles/bin/gh-pr-merge` | merge a PR + clean up branch / worktree / base; used by the menu, also runnable: `gh-pr-merge <branch>` |
 | `~/chat/CLAUDE.md` | chat tone and rules (not in dotfiles) |
 | `~/.claude/settings.json` | the Notification hook (not in dotfiles) |
 
