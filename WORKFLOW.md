@@ -33,7 +33,7 @@ tmux session  = one project          (prefix f to switch / create)
 | Commit / stage / push quickly | `prefix g` (lazygit popup) |
 | Run a one-off command without touching the layout | ``prefix ` `` (floating shell) |
 | Ask a general question / about a website or idea | `prefix C` (floating chat) or `chat` |
-| Pick up yesterday's Claude conversation | `claude --continue` in that pane |
+| Pick up yesterday's Claude conversation | Automatic when `dev` opens a folder; in an already-running Claude, `/resume` |
 | Fire off a task without watching it | `claude --bg "what to do"`, check on it with `prefix a` |
 | Leave everything running | `prefix d` (detach); come back with `prefix f` / `ta <name>` |
 
@@ -57,6 +57,8 @@ tmux session  = one project          (prefix f to switch / create)
 window 0 "code":   [ vim .  (60%) | claude (40%) ]   cursor starts in vim
 window 1 "shell":  [ plain shell                 ]
 ```
+Claude starts with `claude --continue || claude`: it resumes the folder's last conversation if there is one, otherwise starts fresh. Want a clean slate? Type `/clear` in it.
+
 If `.venv` exists, every pane activates it first. Panes are ordinary shells, so quitting vim or Claude drops you back to a prompt instead of closing the pane.
 
 ### General chat (not a code project)
@@ -184,7 +186,7 @@ vim checks for files changed on disk about once a second (in normal mode), so Cl
 | Run a shell command from the prompt | Start the line with `!` |
 | Stop Claude mid-task | `Esc` |
 | Cycle permission modes | `Shift+Tab` |
-| Resume the last conversation here | `claude --continue` |
+| Resume the last conversation here | `claude --continue` from a shell, or `/resume` inside a running Claude to pick any conversation |
 | Pick an older conversation | `claude --resume` |
 | Start a background agent | `claude --bg "prompt"` (prints an id) |
 | Manage background agents | `prefix a` / `claude agents`; `claude attach <id>`, `claude logs <id>`, `claude stop <id>`, `claude rm <id>` |
@@ -218,7 +220,7 @@ project scraper           # creates everything, drops you into vim | claude
 **Morning, back to work**
 ```
 prefix f -> type "scra" -> Enter
-claude --continue         # in the right pane, if you want yesterday's thread
+# the right pane already resumed yesterday's Claude conversation
 ```
 
 **Parallel tasks**
