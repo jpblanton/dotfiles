@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dev [dir]: create or attach to the standard tmux session for a project
 #   window "code":  $EDITOR (60%) | claude (40%)     window "shell": plain shell
-# The editor pane runs ${EDITOR:-vim} as set in your shell (EDITOR in .zshrc / .exports).
+# The editor pane runs ${EDITOR:-vim} as set in your shell (EDITOR in .exports).
 # Claude resumes the folder's last conversation if there is one (claude --continue), else starts fresh.
 # Session name = folder name ('.' and ':' -> '_'). Existing sessions are never rebuilt.
 # Panes are shells with commands typed in, so quitting the editor/claude leaves a prompt.

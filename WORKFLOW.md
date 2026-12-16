@@ -59,7 +59,7 @@ tmux session  = one project          (prefix f to switch / create)
 window 0 "code":   [ $EDITOR . (60%) | claude (40%) ]   cursor starts in the editor
 window 1 "shell":  [ plain shell                 ]
 ```
-The editor is `$EDITOR` (vim by default; set `EDITOR=nvim` in both `.zshrc` and `.exports` to switch). Neovim shares the Vim setup: `~/.config/nvim/init.vim` (in `~/dotfiles/nvim/`) loads `~/.vimrc`, so plugins and mappings work in both.
+The editor is `$EDITOR`, set in `.exports` (currently `nvim`; change it there to switch). Neovim shares the Vim setup: `~/.config/nvim/init.vim` (in `~/dotfiles/nvim/`) loads `~/.vimrc`, so plugins and mappings work in both.
 
 Claude starts with `claude --continue || claude`: it resumes the folder's last conversation if there is one, otherwise starts fresh. Want a clean slate? Type `/clear` in it.
 
@@ -86,7 +86,7 @@ Chat Claude has **web search and page fetch only**: it can't run commands, touch
 
 Notes:
 - Slashes become dashes in folder and window names: `feat/login` gives `cc-feat-login`.
-- New worktrees get copies of `.env`, `.env.local` and `.claude/settings.local.json`, because gitignored files don't come along otherwise.
+- New worktrees get copies of gitignored files they'd otherwise lack. If the repo has a `.worktreeinclude` (gitignore syntax, e.g. `.env`, `config/dev.json`), `cw` copies what it lists; Claude Code reads the same file for `claude -w` and agent worktrees, so one list covers both. Without one, `cw` copies `.env`, `.env.local` and `.claude/settings.local.json`.
 - Put an executable `.cw-setup` in a repo root to run setup in each new worktree (e.g. `uv sync`, `npm ci`).
 - A worktree needs at least one commit to branch from. `project` makes one for you; in a fresh `git init` repo, commit first.
 

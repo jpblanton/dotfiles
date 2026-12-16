@@ -1,5 +1,7 @@
-export EDITOR=vim
+export EDITOR=nvim
 export PYTHONSTARTUP=~/dotfiles/.pythonrc
 export FZF_DEFAULT_COMMAND='rg --files --follow --hidden'
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"   # fzf Ctrl-T uses the same rg file list
 export PROMPT='%m:%~ %n %# '
 export PATH=$PATH:/usr/sbin
+export NVM_DIR="$HOME/.nvm"   # nvm itself is loaded in .zshrc

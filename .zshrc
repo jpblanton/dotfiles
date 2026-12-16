@@ -30,11 +30,9 @@ antigen bundle git
 # tell antigen that I'm done
 antigen apply
 
-export NVM_DIR="$HOME/.nvm"
+# NVM_DIR is set in .exports
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-
-export EDITOR="vim"
 
 autoload -Uz edit-command-line
 zle -N edit-command-line
@@ -42,9 +40,6 @@ bindkey -M vicmd 'vv' edit-command-line
 
 
 . "$HOME/.local/bin/env"
-
-# fzf: reuse rg-based FZF_DEFAULT_COMMAND (from .exports) for Ctrl-T
-export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 
 # zoxide: `z <partial>` to jump, `zi` for fzf picker. Keep at end of file.
 command -v zoxide >/dev/null && eval "$(zoxide init zsh)"

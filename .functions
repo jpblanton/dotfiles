@@ -98,6 +98,8 @@ function dei() {
 # Worktrees live next to the repo: ~/Projects/app -> ~/Projects/app.worktrees/<branch>
 # New branches start from the main checkout's HEAD, or $CW_BASE (e.g. CW_BASE=origin/main).
 # An executable .cw-setup in the repo root runs inside each new worktree (uv sync, npm ci, ...).
+# Gitignored files listed in the repo's .worktreeinclude are copied in (else .env, .env.local,
+# .claude/settings.local.json).
 
 _cw_root() { git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | sed 's#/\.git$##'; }
 _cw_dir()  { echo "$(dirname "$1")/$(basename "$1").worktrees/$(echo "$2" | tr '/' '-')"; }
@@ -126,10 +128,18 @@ cw() {
     else
       git -C "$root" worktree add -b "$branch" "$dir" "${CW_BASE:-HEAD}" || return
     fi
-    # gitignored files don't come along with a new worktree, so copy the usual ones
-    for f in .env .env.local .claude/settings.local.json; do
-      [ -f "$root/$f" ] && mkdir -p "$dir/$(dirname "$f")" && cp "$root/$f" "$dir/$f"
-    done
+    # gitignored files don't come along with a new worktree, so copy them over:
+    # the repo's .worktreeinclude (gitignore syntax, the same file `claude -w` and
+    # agent worktrees use) if it has one, else the usual few
+    local f files
+    if [ -f "$root/.worktreeinclude" ]; then
+      files=$(git -C "$root" ls-files --others --ignored --exclude-from=.worktreeinclude)
+    else
+      files=$(printf '%s\n' .env .env.local .claude/settings.local.json)
+    fi
+    while IFS= read -r f; do
+      [ -n "$f" ] && [ -f "$root/$f" ] && mkdir -p "$dir/$(dirname "$f")" && cp "$root/$f" "$dir/$f"
+    done <<< "$files"
     [ -x "$root/.cw-setup" ] && (cd "$dir" && "$root/.cw-setup")
   fi
   _cw_open "$dir" "$(_cw_win "$branch")" "$@"
