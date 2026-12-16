@@ -56,9 +56,11 @@ tmux session  = one project          (prefix f to switch / create)
 **What `dev` builds** (session name = folder name, `.` and `:` become `_`):
 
 ```
-window 0 "code":   [ vim .  (60%) | claude (40%) ]   cursor starts in vim
+window 0 "code":   [ $EDITOR . (60%) | claude (40%) ]   cursor starts in the editor
 window 1 "shell":  [ plain shell                 ]
 ```
+The editor is `$EDITOR` (vim by default; set `EDITOR=nvim` in both `.zshrc` and `.exports` to switch). Neovim shares the Vim setup: `~/.config/nvim/init.vim` (in `~/dotfiles/nvim/`) loads `~/.vimrc`, so plugins and mappings work in both.
+
 Claude starts with `claude --continue || claude`: it resumes the folder's last conversation if there is one, otherwise starts fresh. Want a clean slate? Type `/clear` in it.
 
 If `.venv` exists, every pane activates it first. Panes are ordinary shells, so quitting vim or Claude drops you back to a prompt instead of closing the pane.
@@ -171,6 +173,7 @@ Leader is `,`.
 | `,cp` | Copy `path:line` of the cursor, to paste into Claude as `@path:line` |
 | `,cs` (visual) | Paste the selection into the pane on the right (Claude) without submitting it |
 | `,tp` | Put the last tmux copy-mode yank below the cursor (like `p`) |
+| `,rm` | **Neovim only:** toggle rendered / raw markdown (render-markdown). Rendered is the default; the cursor line and insert mode always show raw text |
 | `Ctrl-H/J/K/L` | Move between vim splits and tmux panes |
 | `,w` | Save |
 | `,h` / `,l` | Previous / next buffer |
@@ -312,7 +315,8 @@ or `git diff` in the `shell` window (`prefix 1`).
 | File | What's in it |
 |---|---|
 | `~/dotfiles/.tmux.conf` | prefix, popups (incl. `prefix a` agent view), clipboard, bell style, plugins |
-| `~/dotfiles/.vimrc` | Windows-clipboard yank, `,cp` / `,cs` / `,tp`, NERDTree keys |
+| `~/dotfiles/.vimrc` | Windows-clipboard yank, `,cp` / `,cs` / `,tp`, NERDTree keys (shared with Neovim) |
+| `~/dotfiles/nvim/init.vim` | Neovim config: loads `~/.vimrc`; `~/.config/nvim` links here |
 | `~/dotfiles/.zshrc` | fzf keybindings (after zsh-vi-mode), zoxide |
 | `~/dotfiles/.functions` | `project`, `venv`, `cw` / `cwl` / `cwrm` |
 | `~/dotfiles/bin/dev` | the session layout |

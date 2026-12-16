@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # dev [dir]: create or attach to the standard tmux session for a project
-#   window "code":  vim (60%) | claude (40%)     window "shell": plain shell
+#   window "code":  $EDITOR (60%) | claude (40%)     window "shell": plain shell
+# The editor pane runs ${EDITOR:-vim} as set in your shell (EDITOR in .zshrc / .exports).
 # Claude resumes the folder's last conversation if there is one (claude --continue), else starts fresh.
 # Session name = folder name ('.' and ':' -> '_'). Existing sessions are never rebuilt.
-# Panes are shells with commands typed in, so quitting vim/claude leaves a prompt.
+# Panes are shells with commands typed in, so quitting the editor/claude leaves a prompt.
 # Used by: project(), tmux-sessionizer (prefix f), or run directly.
 
 dir=$(cd "${1:-$PWD}" && pwd) || exit 1
@@ -22,7 +23,7 @@ if ! tmux has-session -t="$name" 2>/dev/null; then
             tmux send-keys -t "$p" 'source .venv/bin/activate && clear' Enter
         done
     fi
-    tmux send-keys -t "$vimp" 'vim .' Enter
+    tmux send-keys -t "$vimp" '${EDITOR:-vim} .' Enter   # expanded by the pane's shell
     tmux send-keys -t "$claudep" 'claude --continue || claude' Enter   # resume this folder's last conversation, else start fresh
     tmux select-pane -t "$vimp"
 fi

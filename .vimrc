@@ -38,6 +38,10 @@ call vundle#begin()
 
 Plugin 'christoomey/vim-tmux-navigator'
 Plugin 'preservim/nerdtree'
+if has('nvim')
+    " Neovim-only plugins (their setup is in ~/dotfiles/nvim/init.vim)
+    Plugin 'MeanderingProgrammer/render-markdown.nvim'
+endif
 " All of your Plugins must be added before the following line
 call vundle#end()            " required
 filetype plugin indent on    " required
@@ -91,8 +95,10 @@ set so=7
 " Avoid garbled characters in Chinese language windows OS
 let $LANG='en'
 set langmenu=en
-source $VIMRUNTIME/delmenu.vim
-source $VIMRUNTIME/menu.vim
+if !has('nvim')     " Vim menus; not needed in Neovim
+    source $VIMRUNTIME/delmenu.vim
+    source $VIMRUNTIME/menu.vim
+endif
 
 " Turn on the Wild menu
 set wildmenu
@@ -145,7 +151,9 @@ set mat=2
 " No annoying sound on errors
 set noerrorbells
 set novisualbell
-set t_vb=
+if !has('nvim')     " termcap option; Neovim has no t_xx options
+    set t_vb=
+endif
 set tm=500
 
 " Properly disable sound on errors on MacVim
@@ -167,7 +175,7 @@ syntax enable
 set regexpengine=0
 
 " Enable 256 colors palette in Gnome Terminal
-if $COLORTERM == 'gnome-terminal'
+if !has('nvim') && $COLORTERM == 'gnome-terminal'     " Neovim detects colors itself
     set t_Co=256
 endif
 
