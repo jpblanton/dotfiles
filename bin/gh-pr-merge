@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# gh-pr-merge <branch> [--squash|--merge|--rebase]
-# Merge the PR for <branch> on GitHub, then clean up locally. Run from inside the repo.
+# gh-pr-merge <branch|PR number> [--squash|--merge|--rebase]
+# Merge that PR on GitHub, then clean up locally. Run from inside the repo.
 # Unlike `gh pr merge --delete-branch`, this copes with the branch being checked out
 # in a git worktree (e.g. one an agent or `cw` created):
 #   1. merge on GitHub (default: squash); stop here if that fails
@@ -12,14 +12,16 @@
 #   5. fast-forward the base branch if it's checked out here and clean
 # Used by the lazygit PR menu (X in the branches panel).
 
-branch=$1
+pr=$1
 method=${2:---squash}
-[ -z "$branch" ] && { echo "usage: gh-pr-merge <branch> [--squash|--merge|--rebase]"; exit 1; }
+[ -z "$pr" ] && { echo "usage: gh-pr-merge <branch|PR number> [--squash|--merge|--rebase]"; exit 1; }
 
-base=$(gh pr view "$branch" --json baseRefName -q .baseRefName) || exit 1
+info=$(gh pr view "$pr" --json headRefName,baseRefName -q '.headRefName + " " + .baseRefName') || exit 1
+branch=${info% *}
+base=${info#* }
 
 echo "==> Merging PR for $branch into $base ($method)"
-gh pr merge "$branch" "$method" || { echo "Merge failed; nothing cleaned up."; exit 1; }
+gh pr merge "$pr" "$method" || { echo "Merge failed; nothing cleaned up."; exit 1; }
 
 echo "==> Deleting $branch on GitHub"
 git push origin --delete "$branch" 2>/dev/null \

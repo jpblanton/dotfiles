@@ -31,6 +31,7 @@ tmux session  = one project          (prefix f to switch / create)
 | Jump between Claude worktrees | `cwl` |
 | Clean up after a branch is merged | `cwrm <branch>` (or `cwrm` to pick) |
 | Commit / stage / push quickly | `prefix g` (lazygit popup) |
+| Review and merge a PR (e.g. one an agent opened) | `prefix G` (PR picker) |
 | Run a one-off command without touching the layout | ``prefix ` `` (floating shell) |
 | Ask a general question / about a website or idea | `prefix C` (floating chat) or `chat` |
 | One-off chores with full tools (scrape a site, tweak dotfiles, set up a tool) | `prefix f` → `sandbox`. Claude there can also edit `~/dotfiles` and asks before touching anything outside the sandbox |
@@ -111,6 +112,7 @@ zoxide learns as you `cd`, so `z` gets better over the first few days. It also f
 | `prefix f` | Session / project picker (popup). Lists open sessions, then folders that don't have a session yet (zoxide history + `~/Projects`); a folder gets the `dev` layout. `~/chat` is never listed: it belongs to `prefix C`. |
 | `prefix g` | lazygit in the current folder (popup) |
 | `prefix a` | Claude agent view: background agents dashboard (popup) |
+| `prefix G` | GitHub PR picker for this pane's repo (popup): preview, approve, merge, check out |
 | `prefix C` | Floating general chat (persistent). `prefix d` or `prefix C` again hides it; the chat keeps running |
 | ``prefix ` `` | Floating throwaway shell in the current folder |
 | `prefix \|` | Split side by side |
@@ -243,7 +245,9 @@ Inside the tree, `Ctrl-J/K` jump between sibling items instead of switching pane
 | `?` | Help: every key for the current panel |
 | `q` | Quit (closes the popup) |
 
-**Merging a PR without the browser** (e.g. one an agent opened): go to the branches panel (`3`), select the PR's branch, press `X`:
+**Merging a PR without the browser** (e.g. one an agent opened). Quickest: **`prefix G`** opens the PR picker for the current pane's repo. It lists open PRs with the description, CI checks and diff in the preview (Shift-Up/Down scrolls it). `Enter` on a PR gives: `m` squash-merge + clean up, `M` choose method, `a` approve, `c` check out here, `d` full diff, `v` description, `q` back. Merges ask for `y` first. Same thing from a shell: `prs`.
+
+From lazygit instead: go to the branches panel (`3`), select the PR's branch, press `X`:
 
 | Key | Action |
 |---|---|
@@ -317,7 +321,8 @@ or `git diff` in the `shell` window (`prefix 1`).
 | `~/dotfiles/bin/claude-bell` | Claude hook that rings the tmux bell |
 | `~/dotfiles/bin/chat` | general chat launcher (web tools only) |
 | `~/dotfiles/lazygit/config.yml` | lazygit PR menu (`X`); symlinked to `~/.config/lazygit/config.yml` |
-| `~/dotfiles/bin/gh-pr-merge` | merge a PR + clean up branch / worktree / base; used by the menu, also runnable: `gh-pr-merge <branch>` |
+| `~/dotfiles/bin/gh-pr-merge` | merge a PR + clean up branch / worktree / base; used by the menus, also runnable: `gh-pr-merge <branch or PR number>` |
+| `~/dotfiles/bin/prs` | the `prefix G` PR picker |
 | `~/chat/CLAUDE.md` | chat tone and rules (not in dotfiles) |
 | `~/.claude/settings.json` | the Notification hook (not in dotfiles) |
 

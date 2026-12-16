@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# prs: pick an open GitHub PR in the current repo and act on it, without the browser.
+#   list:    fzf over open PRs; the preview shows the PR's description, checks and diff
+#   actions: m squash-merge (+ clean up, via gh-pr-merge)   M merge, choose method
+#            a approve   c check out locally   d full diff   v description   q back
+# Bound to prefix G in tmux (popup in the current pane's folder). Needs gh.
+
+if ! gh repo view --json name >/dev/null 2>&1; then
+    echo "Not in a GitHub repo that gh can access ($(pwd))."
+    echo "(gh is logged in as: $(gh api user -q .login 2>/dev/null || echo unknown))"
+    read -rsn1 -p "Press any key to close." _; echo
+    exit 1
+fi
+
+pause() { echo; read -rsn1 -p "Press any key to continue." _; echo; }
+
+while true; do
+    list=$(gh pr list --limit 100 \
+        --json number,title,headRefName,author,isDraft \
+        -q '.[] | "#\(.number)\t\(.headRefName)\t\(.author.login)\t\(if .isDraft then "[draft] " else "" end)\(.title)"')
+    if [ -z "$list" ]; then
+        echo "No open PRs in $(gh repo view --json nameWithOwner -q .nameWithOwner)."
+        read -rsn1 -p "Press any key to close." _; echo
+        exit 0
+    fi
+
+    sel=$(printf '%s\n' "$list" | column -t -s $'\t' | fzf --reverse --prompt='PR> ' \
+        --header='Enter: actions  ·  Esc: close  ·  Shift-Up/Down: scroll preview' \
+        --preview='n=$(echo {1} | tr -d "#"); GH_FORCE_TTY=100% gh pr view "$n" 2>/dev/null; echo; gh pr checks "$n" 2>/dev/null; echo; gh pr diff "$n" --color=always 2>/dev/null' \
+        --preview-window='right,60%,wrap')
+    [ -z "$sel" ] && exit 0
+    n=$(echo "$sel" | awk '{print $1}' | tr -d '#')
+
+    while true; do
+        clear
+        gh pr view "$n" --json number,title,headRefName,baseRefName,author,reviewDecision \
+            -q '"PR #\(.number): \(.title)\n\(.headRefName) -> \(.baseRefName)  by \(.author.login)  review: \(.reviewDecision // "none")"'
+        echo
+        echo "  m  squash-merge, then clean up (branch, worktree, base)"
+        echo "  M  merge, choose method"
+        echo "  a  approve"
+        echo "  c  check out the branch here"
+        echo "  d  read the full diff"
+        echo "  v  read the description"
+        echo "  q  back to the list"
+        read -rsn1 key
+        case $key in
+            m)  read -rsn1 -p "Squash-merge PR #$n and clean up? [y/N] " yn; echo
+                if [ "$yn" = y ]; then gh-pr-merge "$n" --squash; pause; break; fi ;;
+            M)  read -rsn1 -p "Method: (s)quash, (m)erge commit, (r)ebase, other key cancels: " k; echo
+                case $k in s) meth=--squash ;; m) meth=--merge ;; r) meth=--rebase ;; *) continue ;; esac
+                read -rsn1 -p "Merge PR #$n with $meth and clean up? [y/N] " yn; echo
+                if [ "$yn" = y ]; then gh-pr-merge "$n" "$meth"; pause; break; fi ;;
+            a)  read -rsn1 -p "Approve PR #$n? [y/N] " yn; echo
+                [ "$yn" = y ] && { gh pr review "$n" --approve; pause; } ;;
+            c)  gh pr checkout "$n" && { echo "Checked out. Closing."; pause; exit 0; }; pause ;;
+            d)  gh pr diff "$n" --color=always | less -R ;;
+            v)  GH_FORCE_TTY=100% gh pr view "$n" | less -R ;;
+            q|$'\e') break ;;
+        esac
+    done
+done
